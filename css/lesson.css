@@ -1,0 +1,869 @@
+/* ==========================================================================
+   lesson.css -- the teaching board, laid over the film's last frame
+   --------------------------------------------------------------------------
+   main.js places #board exactly over the board the camera stops on (always
+   16:9) and shows it with 'board:ready'. Everything here lives inside it and
+   is sized in container units of the board (1cqw = 1% of its width), so the
+   whole page scales with the board at every window size.
+
+   The stage, where the figure and its cards sit, is 96.8cqw x 42.592cqw:
+   exactly the shape of the figure's 1000 x 440 viewBox, so a point on the
+   figure and a percentage of the layer over it agree (pages.js place()).
+
+   Colour theme: a blue-to-indigo glass board with a white rim and a soft
+   halo, white headings between short gold rules, a purple pill with a gold
+   rim for the section's name, and shapes in sky, sun, pink and mint with
+   white outlines. Base is always mint, height always pink.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Baloo 2";
+  src: url("../assets/fonts/baloo_2/baloo2-variablefont_wght.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: block;
+}
+
+:root {
+  --font: "Baloo 2", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --ink: #ffffff;
+  --ink-soft: #dfe5ff;
+  --ink-shadow: rgba(16, 18, 84, .55);
+
+  --gold: #f7c948;
+  --gold-hi: #ffe28a;
+  --gold-deep: #b9811c;
+
+  --sky: #4fb8f5;
+  --sun: #ffb547;
+  --pink: #f2559a;
+  --mint: #5eddb0;
+  --violet: #9b7bff;
+
+  --right: #66f0a8;
+  --right-face: #22b573;
+  --right-deep: #137a4c;
+  --wrong: #ffb266;
+  --wrong-face: #e0782f;
+  --wrong-deep: #9c4e14;
+
+  --well: rgba(18, 22, 104, .42);
+  --well-rim: rgba(255, 255, 255, .75);
+
+  --face-1: #6a82ff;
+  --face-2: #4a52d8;
+  --face-wall: #282c92;
+
+  --tag-1: #8d5cff;
+  --tag-2: #6a3ff0;
+  --tag-3: #4e2dc4;
+  --tag-wall: #351c95;
+
+  --shadow: rgba(10, 10, 60, .38);
+}
+
+/* ---- the board ------------------------------------------------------------- */
+/* The film's own board stays on the canvas underneath; this one lies over it
+   and "powers on" (script.js) once the camera has come to rest. Not clipped,
+   so the section's pill can stand on the top edge and the halo can glow. */
+#board.board-layer {
+  overflow: visible;
+  container-type: inline-size;
+  font-family: var(--font);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lesson {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+}
+
+/* The glass: blue at the top-left deepening to indigo, a soft sheen across
+   the top, and three glossy bands in the bottom-right corner. */
+.lesson__skin {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 70% at 50% -12%, rgba(150, 178, 255, .34) 0%, rgba(150, 178, 255, 0) 60%),
+    linear-gradient(152deg, rgba(50, 104, 236, .93) 0%, rgba(56, 70, 218, .93) 46%, rgba(80, 46, 186, .95) 100%);
+}
+.lesson__skin::before {
+  content: "";
+  position: absolute;
+  left: -10%;
+  top: -40%;
+  width: 70%;
+  height: 80%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .12), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.lesson__skin::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 42cqw;
+  height: 28cqw;
+  background: linear-gradient(135deg,
+    rgba(255, 255, 255, 0) 0 47%,
+    rgba(255, 255, 255, .11) 47% 57%,
+    rgba(255, 255, 255, 0) 57% 63%,
+    rgba(255, 255, 255, .08) 63% 68%,
+    rgba(255, 255, 255, 0) 68% 74%,
+    rgba(255, 255, 255, .06) 74% 76.5%,
+    rgba(255, 255, 255, 0) 76.5%);
+  pointer-events: none;
+}
+
+/* The rim: a clean white edge and a halo in layers, as on the circle game's
+   board -- tight white, then a lavender bloom, then a wide violet glow. */
+.lesson__rim {
+  position: absolute;
+  inset: -.06cqw;
+  z-index: 1;
+  border: .24cqw solid #fff;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 .5cqw rgba(255, 255, 255, .65),
+    0 0 1.6cqw .3cqw rgba(186, 176, 255, .45),
+    0 0 4cqw 1.1cqw rgba(132, 116, 255, .3),
+    inset 0 0 1.2cqw rgba(255, 255, 255, .26);
+}
+
+/* Confetti falls inside the board's rounded corners. */
+.board-clip {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* ---- the section's name on the top edge ----------------------------------- */
+.tag {
+  position: absolute;
+  left: 50%;
+  top: 0;            /* centred on the edge by pages.js (GSAP xPercent / yPercent) */
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: .6em;
+  padding: .26em 1.25em .3em;
+  border: .17cqw solid var(--gold);
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--tag-1) 0%, var(--tag-2) 45%, var(--tag-3) 100%);
+  box-shadow:
+    0 .3cqw 0 var(--tag-wall),
+    0 0 1.3cqw rgba(155, 123, 255, .65),
+    inset 0 .14cqw 0 rgba(255, 255, 255, .35);
+  font-weight: 800;
+  font-size: 1.7cqw;
+  line-height: 1.15;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow: 0 .12cqw 0 var(--tag-wall);
+  opacity: 0;
+}
+.tag::before,
+.tag::after {
+  content: "";
+  width: .38em;
+  height: .38em;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 .5em rgba(247, 201, 72, .8);
+}
+
+/* ---- the header line between its gold rules ------------------------------- */
+.prompt {
+  position: absolute;
+  left: 4cqw;
+  right: 4cqw;
+  top: 3.3cqw;
+  height: 8.6cqw;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5cqw;
+  text-align: center;
+}
+.prompt__rule {
+  flex: 0 0 4.4cqw;
+  height: .34cqw;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(247, 201, 72, 0) 0%, var(--gold) 100%);
+  box-shadow: 0 0 .6cqw rgba(247, 201, 72, .5);
+  opacity: 0;
+}
+.prompt__rule:last-child {
+  background: linear-gradient(90deg, var(--gold) 0%, rgba(247, 201, 72, 0) 100%);
+}
+.prompt__text {
+  margin: 0;
+  max-width: 76cqw;
+  font-weight: 800;
+  font-size: 2.6cqw;
+  line-height: 1.16;
+  color: #fff;
+  text-shadow: 0 .18cqw 0 var(--ink-shadow), 0 0 1cqw rgba(30, 30, 130, .35);
+  transition: color .25s ease;
+}
+.prompt__text .type-wrap { text-align: center; }
+.prompt__text .type-ghost,
+.prompt__text .type { white-space: pre-wrap; text-align: center; text-wrap: balance; }
+.prompt.is-yes .prompt__text { color: var(--right); }
+.prompt.is-no .prompt__text { color: var(--wrong); }
+
+/* ---- the stage: the figure and the layer over it --------------------------- */
+.lesson-stage {
+  position: absolute;
+  left: 1.6cqw;
+  top: 12.6cqw;
+  width: 96.8cqw;
+  height: 42.592cqw;
+  z-index: 3;
+}
+.figure {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.figure .is-live,
+.figure .tg__box,
+.figure .tg__dot-hit { pointer-events: auto; }
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-size: 2cqw;
+}
+.layer > * {
+  position: absolute;
+  pointer-events: auto;
+}
+
+/* ---- the figure's marks ----------------------------------------------------
+   Every mark is made unseen; the beats (animations.js) reveal it, and a
+   wipe hands it back to this. */
+.tg__fill { opacity: 0; stroke: none; transition: fill .3s ease; }
+.tg__fill.is-sky    { fill: rgba(79, 184, 245, .82); }
+.tg__fill.is-sun    { fill: rgba(255, 181, 71, .88); }
+.tg__fill.is-pink   { fill: rgba(242, 85, 154, .82); }
+.tg__fill.is-mint   { fill: rgba(94, 221, 176, .84); }
+.tg__fill.is-violet { fill: rgba(155, 123, 255, .8); }
+.tg__edge {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: stroke .3s ease;
+}
+/* A shape drawn as a dashed ghost: the rest of a parallelogram. */
+.tg.is-ghost .tg__fill { fill: rgba(255, 255, 255, .07); }
+.tg.is-ghost .tg__edge { stroke: rgba(255, 255, 255, .7); stroke-width: 3; stroke-dasharray: 11 9; }
+/* A right answer, or two halves found to match: green for a moment. */
+.tg.is-flash .tg__fill { fill: rgba(102, 240, 168, .85); }
+.tg.is-flash .tg__edge { stroke: #eafff3; }
+.tg.is-flash { filter: drop-shadow(0 0 10px rgba(102, 240, 168, .75)); }
+
+.tg__pen {
+  fill: #fff;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, .95));
+}
+
+.tg__line {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+.tg__line.is-base   { stroke: var(--mint); stroke-width: 7; }
+.tg__line.is-height { stroke: var(--pink); stroke-width: 5.5; stroke-dasharray: .1 11; }
+.tg__line.is-height-solid { stroke: var(--pink); stroke-width: 7; }
+.tg__line.is-ext    { stroke: rgba(255, 255, 255, .9); stroke-width: 3.5; stroke-dasharray: 12 9; stroke-linecap: butt; }
+.tg__line.is-diag   { stroke: var(--gold); stroke-width: 5.5; }
+.tg__line.is-draft  { stroke: var(--gold); stroke-width: 5; stroke-dasharray: 2 10; opacity: 1; }
+.tg__line.is-side   { stroke: #fff; stroke-width: 6; }
+.tg__line.is-side-a { stroke: var(--gold); stroke-width: 6; }
+.tg__line.is-side-b { stroke: var(--sky); stroke-width: 6; }
+.tg__line.is-hyp    { stroke: #fff; stroke-width: 6; }
+.tg__mask { fill: none; stroke: #fff; stroke-width: 22; stroke-linecap: round; }
+
+.tg__square { fill: none; stroke: #fff; stroke-width: 3.5; stroke-linejoin: round; opacity: 0; }
+.tg__arc    { fill: none; stroke: var(--gold); stroke-width: 4; stroke-linecap: round; opacity: 0; }
+.tg__tick   { fill: none; stroke: var(--gold); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+
+.figure-label {
+  font-family: var(--font);
+  font-weight: 800;
+  font-size: 27px;
+  fill: #fff;
+  paint-order: stroke;
+  stroke: var(--ink-shadow);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+.tg__label { opacity: 0; }
+.tg__label.is-base   { fill: var(--mint); }
+.tg__label.is-height { fill: var(--pink); }
+.tg__label.is-diag   { fill: var(--gold); }
+.tg__label.is-point  { font-size: 26px; }
+.tg__label.is-measure { font-size: 25px; }
+.tg__label.is-small  { font-size: 22px; }
+.tg__label.is-ask    { fill: var(--gold); font-size: 30px; }
+
+.tg__arrow { opacity: 0; }
+.tg__arrow-line,
+.tg__arrow-head {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tg__arrow.is-base .tg__arrow-line,
+.tg__arrow.is-base .tg__arrow-head { stroke: var(--mint); }
+.tg__arrow.is-height .tg__arrow-line,
+.tg__arrow.is-height .tg__arrow-head { stroke: var(--pink); }
+
+.tg__measure { opacity: 0; }
+.tg__measure-tick { fill: none; stroke: rgba(255, 255, 255, .65); stroke-width: 2; }
+.tg__measure-line { fill: none; stroke: #fff; stroke-width: 2.6; }
+.tg__measure-head { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.tg__measure.is-base .tg__measure-line,
+.tg__measure.is-base .tg__measure-head { stroke: var(--mint); }
+.tg__measure.is-base .tg__label { fill: var(--mint); }
+.tg__measure.is-height .tg__measure-line,
+.tg__measure.is-height .tg__measure-head { stroke: var(--pink); }
+.tg__measure.is-height .tg__label { fill: var(--pink); }
+.tg__measure.is-ext .tg__measure-line,
+.tg__measure.is-ext .tg__measure-head { stroke: var(--gold); }
+.tg__measure.is-ext .tg__label { fill: var(--gold); }
+
+/* A corner asking to be touched. */
+.tg__dot { opacity: 0; }
+.tg__dot-core { fill: var(--gold); stroke: #fff; stroke-width: 3; }
+.tg__dot-halo { fill: var(--gold); opacity: 0; transform-box: fill-box; transform-origin: center; }
+.tg__dot-hit  { fill: transparent; stroke: none; cursor: pointer; }
+.tg__dot.is-picked .tg__dot-core { fill: #fff; stroke: var(--gold); }
+
+/* A dock box waiting for a name. */
+.tg__boxg { opacity: 0; }
+.tg__box {
+  fill: rgba(18, 22, 104, .38);
+  stroke: rgba(255, 255, 255, .9);
+  stroke-width: 2.6;
+  stroke-dasharray: 9 7;
+  cursor: pointer;
+  transition: fill .2s ease, stroke .2s ease;
+}
+.tg__box.is-near  { fill: rgba(255, 255, 255, .2); stroke: var(--gold); stroke-dasharray: none; }
+.tg__box.is-wrong { fill: rgba(255, 178, 102, .3); stroke: var(--wrong); stroke-dasharray: none; }
+.tg__box.is-right { fill: var(--right-face); stroke: var(--right); stroke-dasharray: none; cursor: default; }
+.tg__badge { opacity: 0; pointer-events: none; }
+.tg__badge-ring { fill: #fff; }
+.tg__badge-tick { fill: none; stroke: var(--right-deep); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.tg__box-text { font-size: 22px; pointer-events: none; stroke: rgba(10, 70, 40, .45); }
+
+/* The burst beside a right answer. */
+.qz-bit--sky   { fill: var(--sky); }
+.qz-bit--gold  { fill: var(--gold); }
+.qz-bit--pink  { fill: var(--pink); }
+.qz-bit--mint  { fill: var(--mint); }
+.qz-bit--white { fill: #fff; }
+
+/* ---- the names to drag ------------------------------------------------------ */
+.tray {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4cqw;
+}
+.tray[hidden] { display: none; }
+.tray--column { flex-direction: column; align-items: stretch; gap: 1.3cqw; }
+
+.chip {
+  --edge: .34cqw;
+  --sink: 0px;
+  position: relative;
+  appearance: none;
+  touch-action: none;
+  cursor: grab;
+  padding: .26em 1.15em .32em;
+  border: .17cqw solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--face-1) 0%, var(--face-2) 100%);
+  box-shadow:
+    0 var(--edge) 0 var(--face-wall),
+    0 0 1cqw rgba(150, 165, 255, .4),
+    0 calc(var(--edge) + .3cqw) .8cqw var(--shadow);
+  font-family: var(--font);
+  font-weight: 800;
+  font-size: 2.05cqw;
+  line-height: 1.12;
+  letter-spacing: .02em;
+  color: #fff;
+  text-shadow: 0 .12cqw 0 rgba(20, 20, 90, .5);
+  white-space: nowrap;
+  translate: 0 var(--sink);
+  transition: box-shadow .18s ease, border-color .18s ease, filter .18s ease;
+}
+.chip--mint { background: linear-gradient(180deg, #74e8bf 0%, #2fb888 100%); --face-wall: #1a7d5b; }
+.chip--pink { background: linear-gradient(180deg, #ff7ab2 0%, #d93a80 100%); --face-wall: #95205a; }
+.chip:hover { filter: brightness(1.1); }
+.chip:focus-visible { outline: .2cqw solid var(--gold); outline-offset: .2cqw; }
+.chip.is-lifted {
+  cursor: grabbing;
+  z-index: 6;
+  box-shadow: 0 var(--edge) 0 var(--face-wall), 0 1.4cqw 2.2cqw rgba(10, 10, 60, .45);
+}
+.chip.is-picked {
+  border-color: var(--gold);
+  box-shadow:
+    0 var(--edge) 0 var(--face-wall),
+    0 0 0 .32cqw rgba(247, 201, 72, .55),
+    0 calc(var(--edge) + .3cqw) .8cqw var(--shadow);
+}
+.chip.is-docked { visibility: hidden; pointer-events: none; }
+.chip.is-done { cursor: default; pointer-events: none; }
+
+/* ---- the answers to tap ----------------------------------------------------- */
+.opts {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15cqw;
+}
+.choice {
+  --edge: .36cqw;
+  --sink: 0px;
+  position: relative;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 5.15cqw;
+  padding: .2em 1em .26em;
+  border: .17cqw solid rgba(255, 255, 255, .92);
+  border-radius: 1.3cqw;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(180deg, var(--face-1) 0%, var(--face-2) 100%);
+  box-shadow:
+    0 var(--edge) 0 var(--face-wall),
+    0 calc(var(--edge) + .3cqw) .9cqw var(--shadow);
+  font-family: var(--font);
+  font-weight: 800;
+  font-size: 2.15cqw;
+  line-height: 1.15;
+  color: #fff;
+  text-shadow: 0 .12cqw 0 rgba(20, 20, 90, .5);
+  white-space: nowrap;
+  cursor: pointer;
+  translate: 0 var(--sink);
+  transition: filter .18s ease, background .25s ease, border-color .25s ease, opacity .25s ease;
+}
+.choice:hover { filter: brightness(1.1); }
+.choice:focus-visible { outline: .2cqw solid var(--gold); outline-offset: .25cqw; }
+.choice.is-right {
+  border-color: var(--right);
+  background: linear-gradient(180deg, #34cf8a 0%, var(--right-face) 100%);
+  box-shadow: 0 var(--edge) 0 var(--right-deep), 0 0 1.5cqw rgba(102, 240, 168, .6);
+}
+.choice.is-wrong {
+  border-color: var(--wrong);
+  background: linear-gradient(180deg, #f59a52 0%, var(--wrong-face) 100%);
+  box-shadow: 0 var(--edge) 0 var(--wrong-deep), 0 0 1.5cqw rgba(255, 178, 102, .55);
+}
+.choice.is-done { cursor: default; pointer-events: none; }
+.choice.is-struck {
+  opacity: .4;
+  pointer-events: none;
+  cursor: default;
+  text-decoration: line-through;
+  text-decoration-thickness: .1em;
+}
+
+/* ---- a fraction stood up (mathtext.js) ------------------------------------- */
+.frac {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  vertical-align: middle;
+  margin: .04em .12em .04em .06em;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+.frac__n, .frac__d { display: block; padding: 0 .16em; font-size: .78em; }
+.frac__n { padding-bottom: .08em; }
+.frac__d { padding-top: .08em; border-top: .09em solid currentColor; }
+.frac-group { display: inline-flex; align-items: center; white-space: nowrap; }
+
+/* ---- the DOM layer's pieces ------------------------------------------------- */
+/* The title page */
+.title-card {
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+  white-space: nowrap;
+  opacity: 0;
+}
+.title-card__rule {
+  width: 5cqw;
+  height: .36cqw;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(247, 201, 72, 0), var(--gold));
+  box-shadow: 0 0 .6cqw rgba(247, 201, 72, .5);
+}
+.title-card__rule:last-child { background: linear-gradient(90deg, var(--gold), rgba(247, 201, 72, 0)); }
+.title-card__head {
+  margin: 0;
+  font-weight: 800;
+  font-size: 4.2cqw;
+  line-height: 1.05;
+  color: #fff;
+  text-shadow: 0 .26cqw 0 var(--ink-shadow), 0 0 1.6cqw rgba(30, 30, 140, .4);
+}
+
+.start-btn {
+  --edge: .5cqw;
+  --sink: 0px;
+  width: 8.4cqw;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: .26cqw solid #fff;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 22%, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, var(--gold-hi) 0%, var(--gold) 52%, #e2a52a 100%);
+  box-shadow:
+    0 var(--edge) 0 var(--gold-deep),
+    0 0 1.6cqw rgba(247, 201, 72, .7),
+    0 calc(var(--edge) + .5cqw) 1.4cqw var(--shadow);
+  cursor: pointer;
+  translate: -50% calc(-50% + var(--sink));
+  opacity: 0;
+}
+.start-btn::before {
+  content: "";
+  position: absolute;
+  inset: -1.4cqw;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(247, 201, 72, .55), rgba(247, 201, 72, 0));
+  animation: start-glow 1.8s ease-in-out infinite;
+}
+.start-btn svg { width: 48%; height: 48%; margin-left: 10%; filter: drop-shadow(0 .2cqw 0 var(--gold-deep)); }
+.start-btn:focus-visible { outline: .24cqw solid #fff; outline-offset: .4cqw; }
+
+/* A word on a plate: the formula, a caption */
+.formula {
+  padding: .34em 1.1em .4em;
+  border: .18cqw solid var(--gold);
+  border-radius: 999px;
+  background: rgba(18, 22, 104, .55);
+  box-shadow: 0 0 1.4cqw rgba(247, 201, 72, .35), inset 0 0 1cqw rgba(255, 255, 255, .1);
+  font-weight: 800;
+  font-size: 2.5cqw;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+}
+.formula--small { font-size: 2.1cqw; }
+/* two lines: the rule's name over the rule */
+.formula--card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .1em;
+  padding: .45em 1.2em .5em;
+  border-radius: 1.4cqw;
+  text-align: center;
+}
+.formula__name { font-size: .72em; color: var(--ink-soft); }
+.f-base   { color: var(--mint); display: inline-block; }
+.f-height { color: var(--pink); display: inline-block; }
+.f-gold   { color: var(--gold); display: inline-block; }
+
+.caption {
+  padding: .2em .8em .26em;
+  border: .15cqw solid rgba(255, 255, 255, .7);
+  border-radius: 999px;
+  background: rgba(18, 22, 104, .5);
+  font-weight: 800;
+  font-size: 1.9cqw;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+/* The working beside a practice figure: rows of sums with blanks in them. */
+.work {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2.2cqw;
+  padding: 1.6cqw 2cqw;
+  border: .16cqw solid var(--well-rim);
+  border-radius: 1.6cqw;
+  background: var(--well);
+  box-shadow: inset 0 0 1.2cqw rgba(255, 255, 255, .12), 0 .8cqw 2cqw rgba(10, 10, 60, .28);
+  font-weight: 800;
+  font-size: 2.05cqw;
+  line-height: 1.25;
+  opacity: 0;
+}
+.work__title {
+  margin: 0;
+  font-size: .82em;
+  color: var(--ink-soft);
+}
+.work__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: .32em;
+  white-space: nowrap;
+}
+.work__row[hidden] { display: none; }
+.work__row .f-base, .work__row .f-height { font-weight: 800; }
+
+/* ---- the dropdown blank ---------------------------------------------------- */
+.dropdown { position: relative; display: inline-block; vertical-align: middle; }
+.dropdown__btn {
+  --edge: .3cqw;
+  --sink: 0px;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .4em;
+  min-width: 6.4em;
+  padding: .12em .55em .16em .75em;
+  border: .18cqw solid #fff;
+  border-radius: .5em;
+  background: rgba(14, 18, 92, .6);
+  box-shadow: 0 var(--edge) 0 rgba(8, 10, 60, .65);
+  font: inherit;
+  color: #fff;
+  cursor: pointer;
+  translate: 0 var(--sink);
+  transition: border-color .25s ease, background .25s ease, opacity .25s ease, filter .25s ease;
+}
+.dropdown__word { flex: 1 1 auto; text-align: center; }
+.dropdown__btn .chev { width: .66em; height: .48em; margin-left: auto; flex: none; }
+.dropdown__btn:focus-visible { outline: .2cqw solid var(--gold); outline-offset: .2cqw; }
+.dropdown__btn.is-asking { border-color: var(--gold); }
+.dropdown__btn.is-right {
+  border-color: var(--right);
+  background: var(--right-face);
+  box-shadow: 0 var(--edge) 0 var(--right-deep), 0 0 1.2cqw rgba(102, 240, 168, .55);
+}
+.dropdown__btn.is-wrong {
+  border-color: var(--wrong);
+  background: var(--wrong-face);
+  box-shadow: 0 var(--edge) 0 var(--wrong-deep), 0 0 1.2cqw rgba(255, 178, 102, .5);
+}
+.dropdown.is-done .dropdown__btn { pointer-events: none; }
+.dropdown.is-done .chev { display: none; }
+.dropdown.is-locked .dropdown__btn { opacity: .42; filter: grayscale(.5); pointer-events: none; }
+.dropdown__list {
+  position: absolute;
+  left: 0;
+  top: calc(100% + .5cqw);
+  z-index: 8;
+  min-width: 100%;
+  margin: 0;
+  padding: .22em;
+  list-style: none;
+  border: .16cqw solid #fff;
+  border-radius: .5em;
+  background: linear-gradient(180deg, #4d5ae4 0%, #3438b8 100%);
+  box-shadow: 0 1cqw 2cqw rgba(10, 10, 60, .5);
+}
+.dropdown__list[hidden] { display: none; }
+.dropdown__item {
+  padding: .14em .7em;
+  border-radius: .35em;
+  white-space: nowrap;
+  text-align: center;
+  cursor: pointer;
+}
+.dropdown__item:hover,
+.dropdown__item.is-focus { background: rgba(255, 255, 255, .2); color: var(--gold); }
+.dropdown__tick { width: .9em; height: .9em; display: none; flex: none; }
+.dropdown__btn.is-right .dropdown__tick { display: block; }
+
+/* ---- Continue, Skip and Play again ----------------------------------------- */
+.next-btn {
+  --edge: .42cqw;
+  --sink: 0px;
+  position: absolute;
+  right: 1.7cqw;
+  bottom: 1.6cqw;
+  z-index: 6;
+  width: 6cqw;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: .22cqw solid #fff;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 22%, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, var(--gold-hi) 0%, var(--gold) 52%, #e2a52a 100%);
+  box-shadow:
+    0 var(--edge) 0 var(--gold-deep),
+    0 0 1.4cqw rgba(247, 201, 72, .65),
+    0 calc(var(--edge) + .4cqw) 1.2cqw var(--shadow);
+  cursor: pointer;
+  translate: 0 var(--sink);
+  opacity: 0;
+  transition: filter .18s ease;
+}
+.next-btn[hidden] { display: none; }
+.next-btn:hover { filter: brightness(1.06); }
+.next-btn:focus-visible { outline: .22cqw solid #fff; outline-offset: .3cqw; }
+.next-btn svg { width: 60%; height: 60%; filter: drop-shadow(0 .2cqw 0 var(--gold-deep)); }
+
+.skip-btn {
+  position: absolute;
+  right: 1.9cqw;
+  bottom: 1.9cqw;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: .3em;
+  padding: .16em .75em .2em .9em;
+  border: .14cqw solid rgba(255, 255, 255, .65);
+  border-radius: 999px;
+  background: rgba(14, 18, 92, .45);
+  font-family: var(--font);
+  font-weight: 700;
+  font-size: 1.45cqw;
+  color: rgba(255, 255, 255, .9);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease, background .18s ease, border-color .18s ease;
+}
+/* on, a beat after its page starts explaining, so a quick hand-over never
+   makes it flicker */
+.skip-btn.is-on {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity .3s ease .6s, background .18s ease, border-color .18s ease;
+}
+.skip-btn[hidden] { display: none; }
+.skip-btn:hover { background: rgba(255, 255, 255, .16); border-color: #fff; }
+.skip-btn:focus-visible { outline: .2cqw solid var(--gold); outline-offset: .2cqw; }
+.skip-btn svg { width: .95em; height: .95em; }
+
+.end-actions {
+  position: absolute;
+  right: 1.7cqw;
+  bottom: 1.6cqw;
+  z-index: 6;
+  display: flex;
+  gap: 1cqw;
+}
+.end-actions[hidden] { display: none; }
+.end-btn {
+  --edge: .38cqw;
+  --sink: 0px;
+  display: inline-flex;
+  align-items: center;
+  gap: .4em;
+  padding: .3em 1.1em .36em;
+  border: .2cqw solid #fff;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 50% 10%, rgba(255, 255, 255, .45) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, var(--gold-hi) 0%, var(--gold) 52%, #e2a52a 100%);
+  box-shadow: 0 var(--edge) 0 var(--gold-deep), 0 0 1.2cqw rgba(247, 201, 72, .55);
+  font-family: var(--font);
+  font-weight: 800;
+  font-size: 1.9cqw;
+  color: #3a2a06;
+  cursor: pointer;
+  translate: 0 var(--sink);
+  opacity: 0;
+}
+.end-btn svg { width: 1em; height: 1em; }
+.end-btn:focus-visible { outline: .22cqw solid #fff; outline-offset: .3cqw; }
+
+/* ---- the hand that shows the move ------------------------------------------ */
+.hand-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 20;
+  pointer-events: none;
+  overflow: visible;
+}
+.hand-layer .hand {
+  fill: #fff;
+  stroke: #1b1f6b;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0;
+  filter: drop-shadow(0 3px 5px rgba(10, 10, 60, .5));
+}
+.hand-layer .hand__ring { fill: none; stroke: var(--gold); stroke-width: 3; opacity: 0; }
+.drag-guide {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+}
+.drag-guide__card {
+  position: absolute;
+  border: 3px dashed var(--gold);
+  border-radius: 999px;
+  background: rgba(60, 70, 190, .55);
+}
+.drag-guide__hand {
+  position: absolute;
+  left: -8px;
+  top: -4px;
+  width: 44px;
+  height: 52px;
+  overflow: visible;
+}
+.drag-guide__hand path {
+  fill: #fff;
+  stroke: #1b1f6b;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.gate { display: none; }

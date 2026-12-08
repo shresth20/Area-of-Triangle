@@ -1,0 +1,66 @@
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+/* the film fills the window: main.js gives the canvas the window's shape */
+.stage {
+  position: fixed;
+  inset: 0;
+}
+
+#film {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+/* over the board on the last frame; main.js sets its position, size and
+   corner radius. Put the teaching content in here. */
+.board-layer {
+  position: absolute;
+  overflow: hidden;
+}
+
+.board-layer[hidden] { display: none; }
+
+/* the film is made for a horizontal screen */
+.rotate-hint {
+  display: none;
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 24px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font: 600 20px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #e9e6ff;
+  background: #1c1a6e;
+}
+
+@media (orientation: portrait) {
+  .stage { visibility: hidden; }
+  .rotate-hint { display: flex; }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-i18n="pageTitle">pageTitle</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/lesson.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+</head>
+<body>
+  <main class="stage">
+    <!-- 1920x1080 film frame; the letterbox bars are drawn into it so they export too -->
+    <canvas id="film" width="1920" height="1080" role="img"
+            data-i18n-attr="aria-label:canvasLabel"></canvas>
+    <!-- the teaching layer: main.js lays it exactly over the board on the
+         last frame (1728 x 972 of the 1920 x 1080 film) and shows it once
+         the camera has stopped ('board:ready'). The lesson lives in here. -->
+    <div id="board" class="board-layer" hidden>
+      <div class="lesson" id="lesson">
+        <!-- the glass and its rim, drawn over the film's own board -->
+        <div class="lesson__skin" aria-hidden="true"></div>
+        <div class="lesson__rim" aria-hidden="true"></div>
+
+        <!-- the section's name, standing on the top edge -->
+        <div class="tag" id="tag" aria-live="polite"><span id="tagText"></span></div>
+
+        <!-- what the voice says, a word at a time, between two gold rules -->
+        <div class="prompt" id="prompt">
+          <span class="prompt__rule" aria-hidden="true"></span>
+          <p class="prompt__text" id="promptText">
+            <span class="type-wrap" id="promptType">
+              <span class="type-ghost" aria-hidden="true"></span>
+              <span class="type" aria-live="polite"><span class="txt"></span></span>
+            </span>
+          </p>
+          <span class="prompt__rule" aria-hidden="true"></span>
+        </div>
+
+        <!-- the stage: the figure (one SVG, 1000 x 440 units) and the layer
+             of cards, answers and blanks over it, the same shape exactly -->
+        <div class="lesson-stage" id="stage">
+          <svg class="figure" id="figure" viewBox="0 0 1000 440" aria-hidden="true">
+            <defs>
+              <filter id="partGlow" filterUnits="userSpaceOnUse" x="-200" y="-200" width="1400" height="840">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="bloom" />
+                <feMerge>
+                  <feMergeNode in="bloom" />
+                  <feMergeNode in="bloom" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            <g id="figIntro"></g>
+            <g id="figWarm"></g>
+            <g id="figPara"></g>
+            <g id="figCut"></g>
+            <g id="figArea"></g>
+            <g id="figHeight"></g>
+            <g id="figPractice"></g>
+            <g id="figEnd"></g>
+            <g id="figBurst"></g>
+          </svg>
+          <div class="layer" id="layer"></div>
+          <div class="tray" id="tray" hidden></div>
+        </div>
+
+        <!-- confetti falls in here, inside the board's rounded corners -->
+        <div class="board-clip" id="boardClip" aria-hidden="true"></div>
+
+        <!-- Skip: shown while a page is explaining, never while it waits -->
+        <button class="skip-btn" id="skipBtn" type="button" hidden>
+          <span data-i18n="btnSkip">btnSkip</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 L13 12 L5 19 Z M12 5 L20 12 L12 19 Z" fill="currentColor" /></svg>
+        </button>
+
+        <!-- Continue -->
+        <button class="next-btn" id="nextBtn" type="button" hidden data-i18n-attr="aria-label:a11yNext">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5 L16 12 L8 19.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+
+        <!-- the end -->
+        <div class="end-actions" id="endActions" hidden>
+          <button class="end-btn" id="replayBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12 A7.5 7.5 0 1 0 7 6.4 M4 3.5 V8 H8.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <span data-i18n="btnReplay">btnReplay</span>
+          </button>
+        </div>
+
+        <!-- an unseen target the activities answer through -->
+        <i class="gate" id="gate" hidden></i>
+      </div>
+    </div>
+  </main>
+
+  <!-- shown instead of the film while the screen is upright -->
+  <p class="rotate-hint" data-i18n="rotateHint">rotateHint</p>
+
+  <!-- the film has no visible controls; keyboard: Space play/pause, R restart,
+       S skip, E export WebM, F or double-click full screen (once the lesson
+       has begun, only F reaches the film). Status is for screen readers. -->
+  <p class="sr-only" id="status" aria-live="polite"></p>
+
+  <!-- the film -->
+  <script src="js/i18n.js"></script>
+  <script src="js/vendor/gsap.min.js"></script>
+  <script src="js/sprites-manifest.js"></script>
+  <script src="js/scene.js"></script>
+  <script src="js/webm-export.js"></script>
+  <script src="js/main.js"></script>
+
+  <!-- the lesson on the board -->
+  <script src="js/audio.js"></script>
+  <script src="js/motion.js"></script>
+  <script src="js/flow.js"></script>
+  <script src="js/mathtext.js"></script>
+  <script src="js/typer.js"></script>
+  <script src="js/vendor/Flip.min.js"></script>
+  <script src="js/geo.js"></script>
+  <script src="js/animations.js"></script>
+  <script src="js/widgets.js"></script>
+  <script src="js/pages.js"></script>
+  <script src="js/s1-intro.js"></script>
+  <script src="js/s2-para.js"></script>
+  <script src="js/s3-cut.js"></script>
+  <script src="js/s4-area.js"></script>
+  <script src="js/s5-height.js"></script>
+  <script src="js/s6-practice.js"></script>
+  <script src="js/s7-end.js"></script>
+  <!-- TEMPORARY dev bar (page jumps, ?scene=): uncomment to use
+  <script src="js/devnav.js"></script>
+  -->
+  <script src="js/script.js"></script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+/* ==========================================================================
+   animations.css -- the lesson's CSS motion
+   Transform, opacity and filter only (and stroke-width on the figure's
+   lines, which costs no layout in an SVG). Everything that is choreographed
+   is GSAP (js/animations.js); these are the small loops a beat switches on.
+   ========================================================================== */
+
+/* ---- the text reveal (js/typer.js) ------------------------------------- */
+.type-wrap  { position: relative; display: inline-block; }
+.type-ghost { visibility: hidden; }
+.type { position: absolute; inset: 0; text-align: left; white-space: nowrap; }
+.wd { opacity: 0; }
+.wd.in { animation: wd-in .46s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes wd-in {
+  from { opacity: 0; filter: blur(4px); }
+  to   { opacity: 1; filter: blur(0); }
+}
+
+/* ---- Start, glowing ------------------------------------------------------ */
+@keyframes start-glow {
+  0%, 100% { opacity: .45; transform: scale(.9); }
+  50%      { opacity: 1;   transform: scale(1.12); }
+}
+
+/* ---- a line breathing while it is named -----------------------------------
+   --pulse-times is written by Beats.partPulse. The line swells under a
+   bloom of its own ink. */
+.is-pulsing {
+  filter: url(#partGlow);
+  animation: line-breathe 1.05s ease-in-out var(--pulse-times, 3);
+  --pulse-w0: 5.5;
+  --pulse-w1: 9;
+}
+.tg__line.is-base.is-pulsing   { --pulse-w0: 7; --pulse-w1: 11; }
+.tg__line.is-height.is-pulsing { --pulse-w0: 5.5; --pulse-w1: 9.5; }
+.tg__arc.is-pulsing,
+.tg__square.is-pulsing { --pulse-w0: 3.5; --pulse-w1: 6.5; }
+.tg__edge.is-pulsing { --pulse-w0: 4; --pulse-w1: 8; }
+.tg__tick.is-pulsing { --pulse-w0: 4; --pulse-w1: 7; }
+.tg__line.is-ext.is-pulsing { --pulse-w0: 3.5; --pulse-w1: 6.5; }
+.tg__line.is-side-a.is-pulsing,
+.tg__line.is-side-b.is-pulsing { --pulse-w0: 6; --pulse-w1: 10; }
+.tg__line.is-height-solid.is-pulsing { --pulse-w0: 7; --pulse-w1: 11; }
+.tg__measure-line.is-pulsing { --pulse-w0: 2.6; --pulse-w1: 5; }
+@keyframes line-breathe {
+  0%, 100% { stroke-width: var(--pulse-w0); }
+  50%      { stroke-width: var(--pulse-w1); }
+}
+
+/* A corner asking to be touched: a halo that breathes under it. */
+.tg__dot.is-calling .tg__dot-halo { animation: dot-glow 1.6s ease-in-out infinite; }
+@keyframes dot-glow {
+  0%, 100% { opacity: 0;   transform: scale(.7); }
+  50%      { opacity: .85; transform: scale(1.2); }
+}
+
+/* A word breathing: the key term lit. */
+.is-glowing { animation: text-glow 1.1s ease-in-out var(--pulse-times, 2); }
+@keyframes text-glow {
+  0%, 100% { filter: none; }
+  50%      { filter: drop-shadow(0 0 .6cqw currentColor) brightness(1.3); }
+}
+
+/* ---- a dropdown blank waiting for a choice ------------------------------- */
+.dropdown__btn.is-asking { animation: box-ask 1.4s ease-in-out infinite; }
+@keyframes box-ask {
+  0%, 100% { box-shadow: 0 var(--edge) 0 rgba(8, 10, 60, .65), 0 0 0 0 rgba(247, 201, 72, 0); }
+  50%      { box-shadow: 0 var(--edge) 0 rgba(8, 10, 60, .65), 0 0 1.2cqw .15cqw rgba(247, 201, 72, .65); }
+}
+
+/* ---- the ripple a tap leaves ---------------------------------------------- */
+.mo-ripple {
+  position: fixed;
+  z-index: 50;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border-radius: 50%;
+  border: 3px solid var(--gold);
+  pointer-events: none;
+}
+
+/* ---- confetti ----------------------------------------------------------- */
+.confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.confetti__bit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: .8cqw;
+  height: .55cqw;
+  border-radius: .15cqw;
+  opacity: 0;
+}
+.confetti__bit--round { width: .62cqw; height: .62cqw; border-radius: 50%; }
+.confetti__bit--sky   { background: var(--sky); }
+.confetti__bit--gold  { background: var(--gold); }
+.confetti__bit--pink  { background: var(--pink); }
+.confetti__bit--mint  { background: var(--mint); }
+.confetti__bit--white { background: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wd.in { animation-duration: .01s; }
+  .start-btn::before { animation: none; opacity: .75; }
+  .is-pulsing, .is-glowing { animation: none; }
+  .is-pulsing { stroke-width: var(--pulse-w1); }
+  .tg__dot.is-calling .tg__dot-halo { animation: none; opacity: .6; transform: scale(1); }
+  .dropdown__btn.is-asking { animation: none; box-shadow: 0 0 1cqw .1cqw rgba(247, 201, 72, .6); }
+  .tg__fill, .tg__edge, .prompt__text, .choice, .chip, .tg__box, .skip-btn, .skip-btn.is-on { transition: none; }
+}
