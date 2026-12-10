@@ -1,9 +1,8 @@
 /* ==========================================================================
- * s1-intro.js -- the title (storyboard slide 1) and the warm-up (slide 2)
+ * s1-intro.js -- the warm-up (storyboard slide 2)
  * --------------------------------------------------------------------------
- *   title   a triangle drawn by the pen, its base and height marked; the
- *           skill's name; Start (whose tap also lets the voice play); then
- *           "Today we will learn how to find the area of a triangle."
+ * The title page (slide 1) was dropped: the welcome screen (scene.js) is the
+ * title now, so the lesson opens on the warm-up.
  *   warmup  three triangles drawn one after another, their angle marks;
  *           the three names slide up from below and are dragged to them.
  * ========================================================================== */
@@ -16,55 +15,6 @@
   function anim(a) { return Flow.anim(a); }
 
   var gIntro = null, gWarm = null;
-
-  /* ======================================================================
-   * Slide 1 -- the title
-   * ====================================================================== */
-  function titleCard() {
-    var card = K.piece('title-card', 500, 226);
-    K.h('span', 'title-card__rule', card);
-    var head = K.h('h1', 'title-card__head', card);
-    head.textContent = T('titleHead');
-    K.h('span', 'title-card__rule', card);
-    return card;
-  }
-  function startButton() {
-    var b = K.piece('start-btn', 500, 336, { tag: 'button' });
-    b.type = 'button';
-    b.setAttribute('aria-label', T('btnStart'));
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5 L19 12 L7 19.5 Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
-    M.button3d(b, { edge: 5 });
-    return b;
-  }
-
-  function playTitle() {
-    var s = {};
-    return K.seq([
-      K.wipeBoard,
-      function () {
-        K.quiet(K.tag('tagSkill'));
-        var A = P(450, -34), L = P(318, 150), R = P(662, 150), F = P(450, 150);
-        s.tri = G.poly(gIntro, [A, R, L], { tone: 'is-sky' });
-        s.base = G.line(gIntro, L, R, { cls: 'is-base' });
-        s.h = G.line(gIntro, A, F, { cls: 'is-height' });
-        s.sq = G.square(gIntro, F, R, A, { size: 18 });
-        return anim(B.drawPoly(s.tri, { time: 1.2 }));
-      },
-      function () { return anim(B.growLine(s.base, 0.55)); },
-      function () { return anim(B.drawDotted(s.h, 0.6)); },
-      function () { return anim(B.squareIn(s.sq)); },
-      function () { s.card = titleCard(); return anim(B.ruleIn(s.card)); },
-      function () { s.start = startButton(); return anim(B.controlIn(s.start)); },
-      function () { return K.turn(function () { return Flow.once(s.start); }); },
-      function () {
-        B.sfx('click');
-        s.start.disabled = true;
-        return anim(B.cardOut([s.start]));
-      },
-      function () { return K.say('introLine'); },
-      function () { return K.autoTurn(); }
-    ]);
-  }
 
   /* ======================================================================
    * Slide 2 -- the warm-up: a name for each triangle
@@ -148,7 +98,6 @@
   global.Pages.addSection({
     name: 'intro',
     scenes: [
-      { name: 'title', play: playTitle },
       { name: 'warmup', play: playWarm }
     ],
     build: function () {

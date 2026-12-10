@@ -18,6 +18,43 @@
 
   var g = null;
 
+  /* A length written straight beside its side (no arrow line): the side
+     lights up as the number appears, so it is clear which side it names.
+     off > 0 puts the number on the left of a -> b, off < 0 on the right. */
+  function sideMark(a, b, text, off, o) {
+    o = o || {};
+    var u = G.unit(G.sub(b, a)), n = G.perp(u);
+    if (off < 0) { n = G.mul(n, -1); off = -off; }
+    var deg = 0;
+    if (o.along) {
+      deg = Math.atan2(u.y, u.x) * 180 / Math.PI;
+      if (deg > 90) deg -= 180;
+      if (deg < -90) deg += 180;
+    }
+    var m = {
+      line: G.line(g, a, b, { cls: o.line || 'is-side-a' }),
+      label: G.label(g, text, G.add(G.mid(a, b), G.mul(n, off)),
+                     { cls: 'is-measure' + (o.cls ? ' ' + o.cls : ''), rotate: deg })
+    };
+    m.parts = function () { return [m.line, m.label]; };
+    return m;
+  }
+  /* the number pops in while its side glows, then the glow goes */
+  function sideIn(m) {
+    return K.seq([
+      function () { return Promise.all([anim(B.labelsIn([m.label])), anim(B.fadeIn([m.line], 0.25))]); },
+      function () { return anim(B.partPulse([m.line], 2)); },
+      function () { return anim(B.fadeTo([m.line], 0, 0.3)); }
+    ]);
+  }
+  function sideFlash(m) {
+    return K.seq([
+      function () { return anim(B.fadeIn([m.line], 0.2)); },
+      function () { return anim(B.partPulse([m.line], 2)); },
+      function () { return anim(B.fadeTo([m.line], 0, 0.3)); }
+    ]);
+  }
+
   /* ---- the working panel ---------------------------------------------------- */
   function panel(x, y) {
     return K.piece('work', x, y, { anchor: 'topleft' });
@@ -59,15 +96,15 @@
         K.quiet(K.tag('tagPractice'));
         s.tri = G.poly(g, [Tp, R, E], { tone: 'is-sky' });
         s.sq = G.square(g, R, E, Tp, { size: 20 });
-        s.mB = G.measure(g, R, E, { off: 30, text: T('v8cm') });
-        s.mU = G.measure(g, Tp, R, { off: 30, text: T('v6cm') });
-        s.mH = G.measure(g, Tp, E, { off: -30, text: T('v10cm'), along: true });
+        s.mH = sideMark(Tp, E, T('v10cm'), -26, { along: true });
+        s.mU = sideMark(Tp, R, T('v6cm'), 26);
+        s.mB = sideMark(R, E, T('v8cm'), 26);
         return K.seq([
           function () { return anim(B.drawPoly(s.tri, { time: 1.1 })); },
           function () { return anim(B.squareIn(s.sq)); },
-          function () { return anim(B.measureIn(s.mB)); },
-          function () { return anim(B.measureIn(s.mU)); },
-          function () { return anim(B.measureIn(s.mH)); }
+          function () { return sideIn(s.mH); },
+          function () { return sideIn(s.mU); },
+          function () { return sideIn(s.mB); }
         ]);
       },
       function () { return K.say('q25Find'); },
@@ -88,7 +125,7 @@
       },
       function () { return K.say('q25Base'); },
       function () { return askBlank(s.r1.dds[0]); },
-      function () { return K.say('q25Right', 'yes', function () { return anim(B.partPulse([s.mB.line], 2)); }); },
+      function () { return K.say('q25Right', 'yes', function () { return sideFlash(s.mB); }); },
       function () { return K.say('q26Height'); },
       function () { return askBlank(s.r1.dds[1]); },
       function () {
@@ -175,16 +212,16 @@
       K.wipeBoard,
       function () {
         K.quiet(K.tag('tagPractice'));
-        s.tri = G.poly(g, [A, B1, B2], { tone: 'is-pink' });
+        s.tri = G.poly(g, [A, B1, B2], { tone: 'is-sky' });
         s.h = G.line(g, A, F, { cls: 'is-height' });
         s.sq = G.square(g, F, B2, A, { size: 16 });
         s.hLen = G.label(g, T('v4cm'), P(244, 186), { cls: 'is-measure', anchor: 'start' });
-        s.mB = G.measure(g, B1, B2, { off: 30, text: T('v6cm'), cls: 'is-base' });
+        s.mB = sideMark(B1, B2, T('v6cm'), 26, { cls: 'is-base', line: 'is-base' });
         return K.seq([
           function () { return anim(B.drawPoly(s.tri, { time: 1.0 })); },
           function () { return anim(B.drawDotted(s.h, 0.6)); },
           function () { return Promise.all([anim(B.squareIn(s.sq)), anim(B.labelsIn([s.hLen]))]); },
-          function () { return anim(B.measureIn(s.mB)); }
+          function () { return sideIn(s.mB); }
         ]);
       },
       function () { return K.say('q31Find'); },

@@ -63,11 +63,10 @@
 
       /* ---- 20: this dotted line is the height ------------------------------- */
       function () {
-        s.hLbl = G.label(g, T('lblHeight'), P(232, 190), { cls: 'is-height', anchor: 'end' });
-        s.hAr = G.arrow(g, P(238, 190), P(262, 190), { cls: 'is-height' });
+        s.hLbl = G.label(g, T('lblHeight'), P(256, 190), { cls: 'is-height', anchor: 'end' });
         return K.say('h20Dotted', null, function () {
           return K.seq([
-            function () { return anim(B.tagLabel(s.hLbl, s.hAr, { x: -26, y: 0 })); },
+            function () { return anim(B.labelsIn([s.hLbl])); },
             function () { return anim(B.partPulse([s.h], 1)); }
           ]);
         });

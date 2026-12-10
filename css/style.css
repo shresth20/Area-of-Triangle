@@ -24,6 +24,17 @@ html, body {
   background: #000;
 }
 
+/* the board's rim and art, laid on the canvas board at every frame
+   (main.js: position/size once, then transform + opacity only) */
+.board-skin {
+  position: absolute;
+  container-type: inline-size;
+  transform-origin: 0 0;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
 /* over the board on the last frame; main.js sets its position, size and
    corner radius. Put the teaching content in here. */
 .board-layer {
@@ -32,6 +43,19 @@ html, body {
 }
 
 .board-layer[hidden] { display: none; }
+
+/* over the welcome screen's play button (drawn on the canvas) */
+.start-button {
+  position: fixed;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.start-button:focus-visible { outline: 4px solid #fff; outline-offset: 4px; }
+.start-button[hidden] { display: none; }
 
 /* the film is made for a horizontal screen */
 .rotate-hint {
@@ -64,3 +88,6 @@ html, body {
   white-space: nowrap;
   border: 0;
 }
+
+/* Section tag banner removed from the game */
+#tag { display: none !important; }

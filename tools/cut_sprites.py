@@ -113,6 +113,47 @@ def bright_blobs(part, count, min_l=225):
     return res
 
 
+def cut_out(rgb, glow=None, step=30, outline=18):
+    """Lift artwork off the flat backdrop it was delivered on (white, or a
+    fake checkerboard). The backdrop is everything joined to the border by
+    smooth colour (no jump bigger than `step` between neighbours); the art's
+    outline is a sharp jump, so it stops there. With `glow`, a soft halo in
+    that backdrop is kept as that colour at partial opacity (its darkness
+    against white); otherwise the backdrop goes fully transparent."""
+    c = rgb.astype(np.int32)
+    jump = np.zeros(c.shape[:2], bool)
+    dx = np.abs(np.diff(c, axis=1)).max(axis=2) > step
+    dy = np.abs(np.diff(c, axis=0)).max(axis=2) > step
+    jump[:, :-1] |= dx
+    jump[:, 1:] |= dx
+    jump[:-1, :] |= dy
+    jump[1:, :] |= dy
+    lab, _ = ndi.label(~jump)
+    border = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    back = np.isin(lab, border[border > 0])
+    if glow is not None:
+        # the art's white outer outline can blend into a white backdrop with
+        # no sharp edge; keep near-white pixels hugging the art as outline
+        near = ndi.binary_dilation(~back, iterations=outline)
+        cand = back & near & (c.min(axis=2) > 225)
+        # keep only near-white bits that touch the art itself; loose white
+        # specks and streaks floating in the backdrop stay backdrop
+        lab2, n2 = ndi.label(cand)
+        touch = np.unique(lab2[ndi.binary_dilation(~back, iterations=2) & cand])
+        back &= ~np.isin(lab2, touch[touch > 0])
+    out = np.zeros(c.shape[:2] + (4,), np.uint8)
+    out[:, :, :3] = rgb
+    out[:, :, 3] = 255
+    if glow is None:
+        out[back, 3] = 0
+    else:
+        g = np.array(glow)
+        a = np.clip((255 - c[:, :, 1]) / float(255 - g[1]), 0, 1)
+        out[back, :3] = g
+        out[back, 3] = (a[back] * 255).astype(np.uint8)
+    return out
+
+
 def drop_pad(part):
     """Remove the orange thruster pad hanging under a hover car: the warm
     (red over blue) pixels in its bottom rows, below the dark-blue underside.
@@ -228,6 +269,18 @@ def main():
     board = np.asarray(Image.open(os.path.join(OUT, 'base-board.png')).convert('RGBA'))
     part, ox, oy = trim(clean(board))
     save('baseBoard', part, ox, oy, 'base-board', {'top': top_span(part)})
+
+    # the welcome screen: background kept whole; title and play button cut
+    # out of their flat backdrops
+    IMG = os.path.join(ROOT, 'assets', 'images')
+    bg = np.asarray(Image.open(os.path.join(IMG, 'image.png')).convert('RGB'))
+    save('welcomeBg', bg, 0, 0, 'welcome')
+    title = np.asarray(Image.open(os.path.join(IMG, 'image copy.png')).convert('RGB'))
+    part, ox, oy = trim(cut_out(title, glow=(118, 84, 214)))
+    save('welcomeTitle', part, ox, oy, 'welcome')
+    button = np.asarray(Image.open(os.path.join(IMG, 'image copy 2.png')).convert('RGB'))
+    part, ox, oy = trim(cut_out(button))
+    save('playButton', part, ox, oy, 'welcome')
 
     # 07 ship, with its two engine lights for the streak
     part, ox, oy = trim(clean(np.asarray(load('parallax_07_hero_spaceship.png').convert('RGBA'))))

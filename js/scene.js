@@ -2,6 +2,7 @@
  *
  *   var scene = Scene.build(images);   images: { spriteName: HTMLImageElement }
  *   scene.render(ctx, t);              draws the frame at t seconds (0..duration)
+ *   scene.renderWelcome(ctx, t, a);    the welcome screen at t seconds, drawn at opacity a
  *   scene.viewFor(aspect);             canvas size {w, h} for a window of that shape
  *
  * The film is composed in a 1920x1080 frame. A canvas of another landscape
@@ -63,7 +64,7 @@ var Scene = (function () {
     gradeTint: '#6a30e0',               /* the film drifts from cyan to violet */
     boardTop: 'rgba(160, 168, 255, 0.44)',     /* frosted glass, lighter at the top */
     boardBottom: 'rgba(112, 98, 232, 0.52)',
-    boardBorder: 'rgba(255, 255, 255, 0.7)',
+    boardBorder: 'rgba(255, 255, 255, 1)',
     boardGlow: 'rgba(190, 200, 255, 0.22)',
     jetOuter: ['rgba(255, 196, 70, 0.95)', 'rgba(255, 110, 40, 0.8)', 'rgba(255, 60, 110, 0)'],
     jetCore: ['rgba(255, 255, 235, 1)', 'rgba(255, 226, 110, 0.85)', 'rgba(255, 170, 60, 0)'],
@@ -163,6 +164,25 @@ var Scene = (function () {
   var DRONE_S = 0.16;                    /* craft size, as a share of its sprite */
   var EDGE_MARGIN = 30;                  /* px beyond the frame edge where flights begin and end */
   var WIDEST_EXTRA = (H * MAX_ASPECT - W) / 2;   /* scenery shown beside the frame on the widest canvas */
+
+  /* The welcome screen: the welcome art filling the canvas, kept alive by
+     one craft crossing the sky and one hover car crossing below the title
+     at a time, on a loop of WELCOME_LOOP seconds. Each enters and leaves
+     beyond the edges at a steady speed. y is in px of a 1080-high canvas. */
+  var WELCOME_LOOP = 9;
+  /* the title and play button, placed as in the reference welcome screen
+     (1920x1080 frame px): the centre of each, and its scale */
+  var WELCOME_TITLE = { x: 960, y: 390, s: 0.73, cx: 889, cy: 446 };   /* cx, cy: art centre, sprite px */
+  var WELCOME_BUTTON = { x: 956, y: 708, d: 265 };                     /* d: diameter */
+  var BUTTON_PULSE = 0.035, BUTTON_PERIOD = 1.6;                       /* gentle breathing */
+  var WELCOME_FLIGHTS = [
+    { start: 0.5, end: 6.0, right: true,  y: 200, s: 0.6 },
+    { start: 5.0, end: 10.4, right: false, y: 120, s: 0.5 }
+  ];
+  var WELCOME_CARS = [
+    { start: 1.5, end: 7.5, right: false, y: 905, s: 0.32 },
+    { start: 6.5, end: 12.5, right: true, y: 955, s: 0.36 }
+  ];
 
   /* two hover cars below the runway, one each way: start times and crossing time */
   var CAR_STARTS = [1.2, 2.3];
@@ -313,27 +333,38 @@ var Scene = (function () {
 
     /* The board switches on: it grows from 90% with a slight overshoot as it
        fades in. Drawn in screen space so the border stays a crisp thin line. */
+    /* the board as last drawn (frame px + opacity), for the page layer that
+       traces its crisp rim and art on top; null when it is not on screen */
+    var lastBoard = null;
+    var htmlRim = true;        /* the page draws the rim; the export draws its own */
     function drawBoard() {
+      lastBoard = null;
       if (st.board <= 0.001) return;
       var k = DEPTH.board / (DEPTH.board - cameraZ);
       var grow = 0.9 + 0.1 * st.board;
       var w = BOARD.w * k * grow, h = BOARD.h * k * grow, r = BOARD.radius * k * grow;
       var cx = FOCUS.x + k * (BOARD.x - FOCUS.x), cy = FOCUS.y + k * (BOARD.y - FOCUS.y);
       var x = cx - w / 2, y = cy - h / 2;
+      lastBoard = { x: x, y: y, w: w, h: h, a: clamp01(st.board) };
       ctx.setTransform(1, 0, 0, 1, OX, OY);
       ctx.globalAlpha = clamp01(st.board);
-      var fill = ctx.createLinearGradient(0, y, 0, y + h);
-      fill.addColorStop(0, COLOR.boardTop);
-      fill.addColorStop(1, COLOR.boardBottom);
+      /* the one and only board: the same blue-to-indigo glass the lesson
+         is taught on (no second board is laid over it any more) */
+      var fill = ctx.createLinearGradient(x, y, x + w, y + h);
+      fill.addColorStop(0, 'rgba(50, 104, 236, 0.7)');     /* see-through: the city */
+      fill.addColorStop(0.46, 'rgba(56, 70, 218, 0.7)');   /* shows behind at 30%   */
+      fill.addColorStop(1, 'rgba(80, 46, 186, 0.7)');
       roundRect(x, y, w, h, r);
       ctx.fillStyle = fill;
       ctx.fill();
-      ctx.strokeStyle = COLOR.boardGlow;
-      ctx.lineWidth = BOARD_BORDER * 3;
-      ctx.stroke();
-      ctx.strokeStyle = COLOR.boardBorder;
-      ctx.lineWidth = BOARD_BORDER;
-      ctx.stroke();
+      if (!htmlRim) {
+        ctx.strokeStyle = COLOR.boardGlow;
+        ctx.lineWidth = BOARD_BORDER * 3;
+        ctx.stroke();
+        ctx.strokeStyle = COLOR.boardBorder;
+        ctx.lineWidth = BOARD_BORDER;
+        ctx.stroke();
+      }
       ctx.globalAlpha = 1;
     }
 
@@ -440,6 +471,68 @@ var Scene = (function () {
       ctx.restore();
     }
 
+    /* progress through a looping flight, from 0 at its start (>= 1: not on screen) */
+    function loopP(t, f) {
+      if (t < f.start) return 1;           /* not yet: nothing wraps in before its first run */
+      var lt = ((t - f.start) % WELCOME_LOOP + WELCOME_LOOP) % WELCOME_LOOP;
+      return lt / (f.end - f.start);
+    }
+
+    function renderWelcome(context, t, alpha) {
+      ctx = context;
+      var cw = ctx.canvas.width, ch = ctx.canvas.height;
+      var iw = M.welcomeBg.w, ih = M.welcomeBg.h;
+      var k = Math.max(cw / iw, ch / ih);           /* cover the canvas */
+      var ox = (cw - W) / 2, oy = (ch - H) / 2;     /* the 1920x1080 frame, centred */
+      var u = 1;
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'medium';
+      ctx.drawImage(images.welcomeBg, (cw - iw * k) / 2, (ch - ih * k) / 2, iw * k, ih * k);
+      ctx.translate(ox, oy);
+      WELCOME_FLIGHTS.forEach(function (f) {
+        var p = loopP(t, f);
+        if (p >= 1) return;
+        var tw = M.trail.w * f.s * u, th = M.trail.h * f.s * u;
+        var dn = f.right ? 'droneRight' : 'droneLeft';
+        var dw = M[dn].w * DRONE_S * u, dh = M[dn].h * DRONE_S * u;
+        var x = f.right ? lerp(-ox - dw - EDGE_MARGIN, W + ox + tw + EDGE_MARGIN, p)
+                        : lerp(W + ox + dw + EDGE_MARGIN, -ox - tw - EDGE_MARGIN, p);
+        ctx.save();
+        ctx.translate(x, f.y * u);
+        if (f.right) ctx.scale(-1, 1);
+        ctx.drawImage(images.trail, 0, -th / 2, tw, th);
+        ctx.drawImage(images[dn], -dw * 0.72, -dh * 0.55, dw, dh);
+        ctx.restore();
+      });
+      drawWelcomeTitle(t);
+      WELCOME_CARS.forEach(function (c, i) {
+        var p = loopP(t, c);
+        if (p >= 1) return;
+        var name = c.right ? 'carRight' : 'carLeft', s = c.s * u;
+        var w = M[name].w * s, jet = w * JET_LENGTH * 1.2;
+        var x = c.right ? lerp(-ox - w - jet, W + ox + jet, p) : lerp(W + ox + jet, -ox - w - jet, p);
+        var y = c.y * u - M[name].h * s / 2 + Math.sin((t + i) * Math.PI * 2 * 0.9) * 6 * u;
+        drawJet(name, x, y, s, c.right ? 1 : -1, t, i);
+        sprite(name, x, y, s);
+      });
+      ctx.restore();
+    }
+
+    /* the title and play button, over the sky crafts and under the cars */
+    function drawWelcomeTitle(t) {
+      var T = WELCOME_TITLE, ts = T.s;
+      ctx.drawImage(images.welcomeTitle, T.x - T.cx * ts, T.y - T.cy * ts,
+                    M.welcomeTitle.w * ts, M.welcomeTitle.h * ts);
+      var B = WELCOME_BUTTON;
+      var bs = B.d / M.playButton.w * (1 + BUTTON_PULSE * Math.sin(t * Math.PI * 2 / BUTTON_PERIOD));
+      var bw = M.playButton.w * bs, bh = M.playButton.h * bs;
+      ctx.drawImage(images.playButton, B.x - bw / 2, B.y - bh / 2, bw, bh);
+    }
+
     function drawCars(t) {
       layer(DEPTH.cars);
       CAR_STARTS.forEach(function (start, i) {
@@ -533,6 +626,14 @@ var Scene = (function () {
         return { x: W / 2 - w / 2, y: H / 2 - h / 2, w: w, h: h, radius: BOARD.radius * k };
       })(),
       render: render,
+      renderWelcome: renderWelcome,
+      /* the board as last rendered, or null (see lastBoard) */
+      boardNow: function () { return lastBoard; },
+      /* true: the page traces the rim (live); false: drawn on the canvas (export) */
+      setHtmlRim: function (on) { htmlRim = !!on; },
+      /* the play button on the welcome screen, 1920x1080 frame px */
+      startButton: { x: WELCOME_BUTTON.x - WELCOME_BUTTON.d / 2, y: WELCOME_BUTTON.y - WELCOME_BUTTON.d / 2,
+                     w: WELCOME_BUTTON.d, h: WELCOME_BUTTON.d },
       /* the canvas for a window of this shape: the 1920x1080 frame, widened
          or heightened to match (kept within MIN_ASPECT..MAX_ASPECT) */
       viewFor: function (aspect) {

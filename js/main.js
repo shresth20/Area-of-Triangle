@@ -5,6 +5,8 @@
  * content goes there.
  * The canvas takes the window's landscape shape, so the picture fills it
  * with no black bars (see Scene.viewFor); the export is always 1920x1080.
+ * It opens on the welcome screen (crafts crossing on a loop); a click, tap,
+ * Enter or Space fades it into the film.
  * No visible controls. Keys: Space play/pause, R restart, S skip to the board,
  * E export WebM, F (or double-click) toggles full screen.
  * Text comes from locales/locales.json by key (T('key')). Sprites load from
@@ -19,6 +21,15 @@
   var ctx = canvas.getContext('2d', { alpha: false });
   var statusEl = document.getElementById('status');
   var boardEl = document.getElementById('board');
+  var skinEl = document.getElementById('boardSkin');
+  var skinFit = null;      /* the board's final rect in CSS px, from fit() */
+  var startEl = document.getElementById('btnStart');
+  var welcome = true;      /* on the welcome screen */
+  var welcomeT0 = 0;       /* clock time the welcome loop started */
+  var fadeStart = 0;       /* clock time the fade into the film started */
+  var WELCOME_FADE = 0.7;  /* s */
+  var WELCOME_STILL = 3;   /* the welcome frame shown when motion is reduced */
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var scene = null;
   var playing = false;
@@ -54,7 +65,8 @@
     if (canvas.width !== v.w || canvas.height !== v.h) {
       canvas.width = v.w;
       canvas.height = v.h;
-      if (!playing) scene.render(ctx, offset);
+      if (welcome) drawWelcome(clock());
+      else if (!playing) scene.render(ctx, offset);
     }
     var k = Math.min(vw / v.w, vh / v.h);
     var left = (vw - v.w * k) / 2 + (v.w - scene.width) / 2 * k;
@@ -65,6 +77,76 @@
     boardEl.style.width = (b.w * k) + 'px';
     boardEl.style.height = (b.h * k) + 'px';
     boardEl.style.borderRadius = (b.radius * k) + 'px';
+    /* the board's skin (rim + art) has the same final rect; while the film
+       runs it is moved and scaled with the board (syncSkin) */
+    skinEl.style.left = boardEl.style.left;
+    skinEl.style.top = boardEl.style.top;
+    skinEl.style.width = boardEl.style.width;
+    skinEl.style.height = boardEl.style.height;
+    skinEl.style.borderRadius = boardEl.style.borderRadius;
+    skinFit = { k: k, b: b };
+    syncSkin();
+    var sb = scene.startButton;
+    startEl.style.left = (left + sb.x * k) + 'px';
+    startEl.style.top = (top + sb.y * k) + 'px';
+    startEl.style.width = (sb.w * k) + 'px';
+    startEl.style.height = (sb.h * k) + 'px';
+  }
+
+  /* ---------- the board's skin ---------- */
+  /* One board from the moment it switches on to the end of the lesson: the
+     canvas paints its glass, and #boardSkin lays the same crisp rim and faint
+     art over it at every frame, following it with transform + opacity only. */
+  function syncSkin() {
+    if (!skinFit || !scene) return;
+    var lb = (welcome && !fadeStart) || exporting ? null : scene.boardNow();
+    if (!lb) { skinEl.style.opacity = 0; return; }
+    var k = skinFit.k, b = skinFit.b;
+    var sc = lb.w / b.w;
+    skinEl.style.transform = 'translate(' + ((lb.x - b.x) * k) + 'px,' + ((lb.y - b.y) * k) + 'px) scale(' + sc + ')';
+    skinEl.style.opacity = lb.a;
+  }
+
+  /* ---------- welcome screen ---------- */
+  function drawWelcome(now) {
+    var t = reduce ? WELCOME_STILL : now - welcomeT0;
+    if (!fadeStart) { scene.renderWelcome(ctx, t, 1); return false; }
+    var p = Math.min(1, (now - fadeStart) / WELCOME_FADE);
+    p = 1 - (1 - p) * (1 - p);              /* ease out */
+    scene.render(ctx, 0);
+    scene.renderWelcome(ctx, t, 1 - p);
+    return p >= 1;
+  }
+
+  function welcomeTick(now) {
+    rafId = requestAnimationFrame(welcomeTick);
+    if (lastDraw && now - lastDraw < MIN_FRAME_MS) return;
+    lastDraw = now;
+    if (drawWelcome(now / 1000)) {
+      cancelAnimationFrame(rafId);
+      welcome = false;
+      play();
+    }
+  }
+
+  function showWelcome() {
+    welcome = true;
+    fadeStart = 0;
+    startEl.hidden = false;
+    if (reduce) { drawWelcome(clock()); return; }
+    welcomeT0 = clock();
+    lastDraw = 0;
+    drawWelcome(welcomeT0);
+    rafId = requestAnimationFrame(welcomeTick);
+  }
+
+  /* leave the welcome screen: fade into the film (or, with reduced motion,
+     go straight to the board) */
+  function begin() {
+    if (!welcome || fadeStart || exporting) return;
+    startEl.hidden = true;
+    if (reduce) { welcome = false; end('statusReducedMotion'); return; }
+    fadeStart = clock();
   }
 
   /* the board layer: shown only while the film rests on its last frame */
@@ -125,8 +207,11 @@
 
   function skip() {
     if (exporting) return;
+    if (welcome) { welcome = false; fadeStart = 0; startEl.hidden = true; }
     end();
   }
+  /* for the dev bar's Skip: jump the zoom-in film straight to the board */
+  window.Film = { skip: skip };
 
   /* ---------- WebM export ---------- */
   function pickMime() {
@@ -138,7 +223,11 @@
     return '';
   }
 
-  function setBusy(busy) { exporting = busy; }
+  function setBusy(busy) {
+    exporting = busy;
+    scene.setHtmlRim(!busy);   /* the video carries its own rim */
+    syncSkin();
+  }
 
   function save(blob) {
     var url = URL.createObjectURL(blob);
@@ -195,7 +284,7 @@
   }
 
   function exportWebM() {
-    if (exporting || !scene) return;
+    if (exporting || !scene || welcome) return;
     var wasPlaying = playing;
     pause(true);
     setBusy(true);
@@ -228,6 +317,14 @@
 
   function onKey(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (welcome) {
+      var k = e.key.toLowerCase();
+      if (k === ' ' || k === 'enter') begin();
+      else if (k === 'f') toggleFullscreen();
+      else return;
+      e.preventDefault();
+      return;
+    }
     switch (e.key.toLowerCase()) {
       case ' ': if (playing) pause(); else play(); break;
       case 'r': restart(); break;
@@ -268,10 +365,14 @@
 
   function start(imgs, failed) {
     scene = Scene.build(imgs);
+    /* every frame drawn moves the board's skin with it */
+    var drawFrame = scene.render;
+    scene.render = function (c, t) { drawFrame(c, t); syncSkin(); };
     if (failed) { setStatus('statusLoadError'); return; }
     fit();
     window.addEventListener('resize', fit);
     WARM_TIMES.forEach(function (t) { scene.render(ctx, t); });
+    syncSkin();
 
     document.addEventListener('keydown', onKey);
     canvas.addEventListener('dblclick', toggleFullscreen);
@@ -280,16 +381,13 @@
       if (scene) scene.destroy();
     });
 
-    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) {
-      end('statusReducedMotion');   /* straight to the board, no motion */
-    } else {
-      /* Show the first frame, then start the clock two refreshes later, once
-         the warm-up work has reached the screen: any start-up stall happens
-         before the motion begins instead of as a skip in it. */
-      scene.render(ctx, 0);
-      requestAnimationFrame(function () { requestAnimationFrame(play); });
-    }
+    window.addEventListener('pointerdown', begin);
+    startEl.addEventListener('click', begin);
+    scene.renderWelcome(ctx, 0, 1);   /* warm the welcome art too */
+    setStatus('statusWelcome');
+    /* start the loop two refreshes later, once the warm-up has reached the
+       screen, so any start-up stall happens before the motion begins */
+    requestAnimationFrame(function () { requestAnimationFrame(showWelcome); });
   }
 
   I18n.load(function () {

@@ -116,19 +116,9 @@
   /* ======================================================================
    * The section tag, on the board's top edge
    * ====================================================================== */
-  function tag(key) {
-    if (curTag === key) return Promise.resolve();
-    curTag = key;
-    var shown = dom.tag.classList.contains('is-on');
-    var out = shown ? Flow.anim(Beats.tagOut(dom.tag)) : Promise.resolve();
-    return out.then(function () {
-      if (curTag !== key) return;
-      dom.tagText.textContent = key ? T(key) : '';
-      if (!key) { dom.tag.classList.remove('is-on'); return; }
-      dom.tag.classList.add('is-on');
-      return Flow.anim(Beats.tagIn(dom.tag));
-    });
-  }
+  /* The section tag banner was removed from the game; kept as a no-op so
+   * scene code calling K.tag() still works. */
+  function tag(key) { curTag = key; return Promise.resolve(); }
 
   /* ======================================================================
    * The header line
@@ -913,8 +903,7 @@
     dom = collect();
     sayPrompt = onVoice(global.Typer.create($('promptType'), { fit: true }));
     anchor(dom.tag, ANCHORS.centre);   /* centred on the board's top edge */
-    dom.skipBtn.removeAttribute('hidden');
-    dom.skipBtn.addEventListener('click', function (ev) { ripple(ev, dom.skipBtn); skipBeat(); });
+    /* the on-board Skip button is not used: the animations always play out */
     sections.forEach(function (s) { if (s.build) s.build(kit); });
     return dom;
   }

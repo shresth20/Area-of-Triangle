@@ -243,8 +243,7 @@
         s.bBaseLbl = G.label(b, T('lblBase'), P(540, 37), { cls: 'is-base' });
         s.bH = G.line(b, F2, BR, { cls: 'is-height' });
         s.bSq = G.square(b, F2, BR, TL, { size: 18 });
-        s.bHLbl = G.label(b, T('lblHeight'), P(570, 175), { cls: 'is-height is-small', anchor: 'end' });
-        s.bHAr = G.arrow(b, P(576, 175), P(600, 175), { cls: 'is-height' });
+        s.bHLbl = G.label(b, T('lblHeight'), P(598, 175), { cls: 'is-height is-small', anchor: 'end' });
         s.oBase = G.line(o, BL, BR, { cls: 'is-base' });
         s.oBaseLbl = G.label(o, T('lblBase'), P(420, 343), { cls: 'is-base' });
         s.oH = G.line(o, TL, F1, { cls: 'is-height' });
@@ -256,7 +255,7 @@
             function () { return anim(B.labelsIn([s.bBaseLbl])); },
             function () { return anim(B.drawDotted(s.bH, 0.6)); },
             function () { return anim(B.squareIn(s.bSq)); },
-            function () { return anim(B.tagLabel(s.bHLbl, s.bHAr, { x: -20, y: 0 })); },
+            function () { return anim(B.labelsIn([s.bHLbl])); },
             function () { return anim(B.growLine(s.oBase, 0.6)); },
             function () { return anim(B.labelsIn([s.oBaseLbl])); },
             function () { return anim(B.drawDotted(s.oH, 0.6)); },

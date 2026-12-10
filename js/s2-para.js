@@ -24,6 +24,17 @@
 
   var g = null;
 
+  /* A dashed leader from a point on the figure to a drop box: a slanted run
+     that turns level and meets the box's side (as on the circle game). */
+  function leader(host, from, elbow, to) {
+    var d = 'M' + G.round2(from.x) + ' ' + G.round2(from.y) +
+            ' L' + G.round2(elbow.x) + ' ' + G.round2(elbow.y) +
+            ' L' + G.round2(to.x) + ' ' + G.round2(to.y);
+    var path = G.el('path', { 'class': 'tg__leader', d: d }, host);
+    var dot = G.el('circle', { 'class': 'tg__leader-dot', cx: from.x, cy: from.y, r: 6 }, host);
+    return { path: path, dot: dot };
+  }
+
   /* The parallel mark on a side: one chevron (or two) at its middle,
      pointing along it. */
   function chevron(host, a, b, n) {
@@ -94,27 +105,31 @@
       function () {
         s.h1 = G.line(g, TL, F1, { cls: 'is-height' });
         s.sq1 = G.square(g, F1, BR, TL, { size: 18 });
-        s.boxH = G.box(g, P(394, 168));
-        s.arH = G.arrow(g, P(388, 190), P(362, 190));
-        s.boxB = G.box(g, P(320, 361));
-        s.arB = G.arrow(g, P(420, 357), P(420, 329));
+        /* Height box out to the left, Base box out to the right, each
+           joined to its part of the figure by a dashed leader */
+        s.boxH = G.box(g, P(20, 109), { w: 190 });
+        s.ldH = leader(g, P(350, 185), P(292, 131), P(210, 131));
+        s.boxB = G.box(g, P(680, 242), { w: 190 });
+        s.ldB = leader(g, P(529, 315), P(557, 264), P(680, 264));
         return K.say('p5Has', null, function () {
           return K.seq([
             function () { return anim(B.drawDotted(s.h1, 0.7)); },
             function () { return anim(B.squareIn(s.sq1)); },
+            function () { return anim(B.labelsIn([s.ldH.dot])); },
+            function () { return anim(B.drawDotted(s.ldH.path, 0.5)); },
             function () { return anim(B.boxIn(s.boxH)); },
-            function () { return anim(B.arrowIn(s.arH)); },
-            function () { return anim(B.boxIn(s.boxB)); },
-            function () { return anim(B.arrowIn(s.arB)); }
+            function () { return anim(B.labelsIn([s.ldB.dot])); },
+            function () { return anim(B.drawDotted(s.ldB.path, 0.5)); },
+            function () { return anim(B.boxIn(s.boxB)); }
           ]);
         });
       },
       function () {
-        K.trayAt(872, 190, { column: true });
+        K.trayAt(500, 408);   /* the names wait in a row under the shape */
         var chips = K.buildChips(['lblBase', 'lblHeight']);
         chips[0].classList.add('chip--mint');
         chips[1].classList.add('chip--pink');
-        return K.say('p5Drag', null, function () { return anim(B.trayInSide(K.dom().tray, chips)); });
+        return K.say('p5Drag', null, function () { return anim(B.trayIn(K.dom().tray, chips)); });
       },
       function () {
         return K.dragMatch({
@@ -148,7 +163,7 @@
       /* ---- 6: the base, then the height ------------------------------------ */
       function () {
         return Promise.all([
-          anim(B.marksOut([s.boxH.g, s.boxB.g, s.arH.g, s.arB.g, s.h1, s.sq1])),
+          anim(B.marksOut([s.boxH.g, s.boxB.g, s.ldH.path, s.ldH.dot, s.ldB.path, s.ldB.dot, s.h1, s.sq1])),
           anim(B.trayOut(K.dom().tray, K.chips()))
         ]);
       },

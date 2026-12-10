@@ -29,7 +29,7 @@
     "statusLoadError": "Some pictures could not load.",
     "statusBoardReady": "The board is ready.",
     "rotateHint": "Turn your screen sideways to watch.",
-    "btnStart": "Start",
+    "btnStart": "Play",
     "btnSkip": "Skip",
     "btnReplay": "Play again",
     "a11yNext": "Continue",
@@ -196,6 +196,7 @@
     "q33Wrong2_4": "Not quite. You forgot to double the area. AD = 2 × 24 ÷ 10.",
     "q33Wrong9_6": "Not quite. Area = ½ × base × height, so AD = 2 × 24 ÷ 10, not 4 × 24 ÷ 10.",
     "endWell": "Great work! You can now find the area of any triangle.",
-    "endRule": "Remember: the area of a triangle is ½ × base × height."
+    "endRule": "Remember: the area of a triangle is ½ × base × height.",
+    "statusWelcome": "Area of Triangle. Press the play button, click, tap or press Enter to start."
   }
 }

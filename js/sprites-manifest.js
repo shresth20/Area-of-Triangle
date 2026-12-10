@@ -68,6 +68,30 @@ window.SPRITES = {
    1444
   ]
  },
+ "welcomeBg": {
+  "file": "assets/images/sprites/welcomeBg.png",
+  "w": 1672,
+  "h": 941,
+  "ox": 0,
+  "oy": 0,
+  "sheet": "welcome"
+ },
+ "welcomeTitle": {
+  "file": "assets/images/sprites/welcomeTitle.png",
+  "w": 1774,
+  "h": 887,
+  "ox": 0,
+  "oy": 0,
+  "sheet": "welcome"
+ },
+ "playButton": {
+  "file": "assets/images/sprites/playButton.png",
+  "w": 1145,
+  "h": 1157,
+  "ox": 52,
+  "oy": 41,
+  "sheet": "welcome"
+ },
  "ship": {
   "file": "assets/images/sprites/ship.png",
   "w": 1290,

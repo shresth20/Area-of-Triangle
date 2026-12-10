@@ -30,7 +30,7 @@
     board.addEventListener('keydown', function (e) { e.stopPropagation(); });
     /* anywhere else: caught on the way down, before main.js hears it */
     window.addEventListener('keydown', function (e) {
-      if (!begun || board.contains(e.target)) return;
+      if (!begun || (e.target instanceof Node && board.contains(e.target))) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (FILM_KEYS[String(e.key || '').toLowerCase()]) e.stopPropagation();
     }, true);
